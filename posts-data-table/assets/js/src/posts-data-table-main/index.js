@@ -4,15 +4,18 @@
 
         let tables = $( '.posts-data-table' );
         const adminBar = $( '#wpadminbar' ),
-            clickFilterColumns = ['categories', 'tags', 'author'];
+            clickFilterColumns = ['categories', 'tags', 'author'],
+            // Fall back to sane defaults if the localized config wasn't printed on the page for some reason,
+            // so the table still initialises instead of throwing and being left in its raw, unstyled state.
+            options = ( typeof configOptions !== 'undefined' ) ? configOptions : {};
 
         tables.each( function() {
             let $table = $( this ),
                 config = {
                     responsive: true,
                     processing: true,
-                    aLengthMenu: JSON.parse( configOptions.lengthMenu ),
-                    iDisplayLength: configOptions.displayLength,
+                    aLengthMenu: options.lengthMenu ? JSON.parse( options.lengthMenu ) : [ [ 10, 20, 50, -1 ], [ 10, 20, 50, 'All' ] ],
+                    iDisplayLength: options.displayLength || $table.data( 'page-length' ) || 20,
                     fnDrawCallback: function (oSettings) {
                         displayLength = oSettings._iDisplayLength === -1 ? oSettings.fnRecordsTotal() : oSettings._iDisplayLength;
                         if (oSettings.fnRecordsDisplay() <= displayLength) {

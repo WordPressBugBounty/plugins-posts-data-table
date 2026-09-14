@@ -257,7 +257,9 @@ class Simple_Posts_Table {
 		$column_defaults = apply_filters( 'posts_data_table_column_defaults_' . self::$table_count, apply_filters( 'posts_data_table_column_defaults', self::get_column_defaults() ) );
 
 		// Load the scripts and styles.
-		if ( apply_filters( 'posts_data_table_load_scripts', true ) ) {
+		$load_scripts = apply_filters( 'posts_data_table_load_scripts', true );
+
+		if ( $load_scripts ) {
 			wp_enqueue_style( 'posts-data-table' );
 
 			wp_localize_script(
@@ -299,8 +301,9 @@ class Simple_Posts_Table {
 		foreach ( $hidden_columns as $column ) {
 			$table_head .= sprintf( '<th data-name="%s" data-visible="false"></th>', $column );
 
-			// Make sure data for the hidden column is included in table content
-			$body_row_fmt .= sprintf( $cell_fmt, $column );
+			// Make sure data for the hidden column is included in table content.
+			// The 'pdt-hidden-column' class hides it via CSS so it never briefly flashes on screen while DataTables initialises.
+			$body_row_fmt .= sprintf( '<td class="pdt-hidden-column">{%s}</td>', $column );
 		}
 
 		$table_head = sprintf( '<thead><tr>%s</tr></thead>', $table_head );
@@ -313,7 +316,7 @@ class Simple_Posts_Table {
 			setup_postdata( $_post );
 
 			// Format title
-			$title = sprintf( '<a href="%1$s">%2$s</a>', get_permalink( $_post ), get_the_title( $_post ) );
+			$title = sprintf( '<a href="%1$s">%2$s</a>', esc_url( get_permalink( $_post ) ), esc_html( get_the_title( $_post ) ) );
 
 			// Format author
 			$author = sprintf(
@@ -321,7 +324,7 @@ class Simple_Posts_Table {
 				esc_url( get_author_posts_url( $_post->post_author ) ),
 				/* translators: %s: the author's name */
 				esc_attr( sprintf( __( 'Posts by %s', 'posts-data-table' ), get_the_author() ) ),
-				get_the_author()
+				esc_html( get_the_author() )
 			);
 
 			$post_data_trans = apply_filters(
@@ -360,6 +363,11 @@ class Simple_Posts_Table {
 
 		if ( ! $args['wrap'] ) {
 			$table_class .= ' nowrap';
+		}
+
+		// Keep the raw table hidden until the DataTables JS has initialised, so it never briefly flashes unstyled on screen.
+		if ( $load_scripts ) {
+			$table_class .= ' pdt-loading';
 		}
 
 		$table_attributes = sprintf(

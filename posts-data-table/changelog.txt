@@ -1,3 +1,12 @@
+= 1.4.13 =
+Release date 14 September 2026
+
+* New: Added the Help Scout support beacon
+* Dev: Updated internal libraries and tested up to WordPress 7.1
+* Dev: Improved security by sanitizing the post title and author
+* Fix: Deleted the unwanted date column that was automatically added in block themes
+* Fix: Time in the date column flashed before loading
+
 = 1.4.12 =
 Release date 8 December 2025
 

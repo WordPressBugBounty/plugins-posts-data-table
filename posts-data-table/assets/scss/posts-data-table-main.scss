@@ -3,6 +3,13 @@ table.posts-data-table {
     table-layout: auto;
     margin-bottom: 0 !important;
 }
+table.posts-data-table.pdt-loading {
+    visibility: hidden;
+}
+table.posts-data-table th[data-visible="false"],
+table.posts-data-table td.pdt-hidden-column {
+    display: none;
+}
 table.posts-data-table td {
     vertical-align: top;
 }

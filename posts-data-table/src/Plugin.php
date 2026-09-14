@@ -3,6 +3,7 @@
 namespace Barn2\Plugin\Posts_Table_Search_Sort;
 
 use Barn2\Plugin\Posts_Table_Search_Sort\Admin\Settings_Page;
+use Barn2\Plugin\Posts_Table_Search_Sort\Dependencies\Lib\Admin\Help_Scout_Beacon;
 use Barn2\Plugin\Posts_Table_Search_Sort\Dependencies\Lib\Plugin\Simple_Plugin;
 use Barn2\Plugin\Posts_Table_Search_Sort\Dependencies\Lib\Util;
 
@@ -53,6 +54,17 @@ class Plugin extends Simple_Plugin {
 		$this->add_service( 'scripts', new Frontend_Scripts( $this ) );
 		$this->add_service( 'setup_wizard', new Admin\Wizard\Setup_Wizard( $this ) );
 		$this->add_service( 'admin', new Admin\Admin_Controller( $this ) );
+		$this->add_service(
+			'helpscout_beacon',
+			new Help_Scout_Beacon(
+				$this,
+				[
+					'plugin_slug'  => 'posts-table-pro',
+					'screen_hooks' => [ 'settings_page_posts_table_search_sort' ],
+					'capability'   => 'manage_options',
+				]
+			)
+		);
 	}
 
 }
