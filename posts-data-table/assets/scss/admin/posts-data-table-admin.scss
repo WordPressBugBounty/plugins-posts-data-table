@@ -16,3 +16,81 @@
 		flex: 1 0 30%!important;
 	}
 } 
+// Black Friday 2026 sale banner (markup and behaviour come from barn2-lib's Sale_Notice).
+#barn2-sale-notice-posts-data-table {
+	--b2sn-bg: #fff;
+	--b2sn-border: #c3c4c7;
+	--b2sn-accent: #c3c4c7;
+	--b2sn-label: #2271b1;
+	--b2sn-title: #1d2327;
+	--b2sn-text: #1d2327;
+	--b2sn-button-bg: #2271b1;
+	--b2sn-button-hover: #135e96;
+
+	align-items: center;
+	gap: 24px;
+	max-width: 976px;
+	padding: 16px 48px 16px 24px;
+	margin: 16px 0;
+	border-left-width: 1px;
+	border-radius: 2px;
+
+	.notice-dismiss,
+	.notice-dismiss:before {
+		color: #787c82;
+	}
+
+	.notice-dismiss:hover,
+	.notice-dismiss:focus,
+	.notice-dismiss:hover:before,
+	.notice-dismiss:focus:before {
+		color: #1d2327;
+	}
+
+	// The artwork replaces the round badge.
+	.barn2-sale-notice__badge {
+		width: 120px;
+		height: 76px;
+		border-radius: 0;
+		background: transparent center / contain no-repeat;
+		font-size: 0;
+		color: transparent;
+
+		span {
+			display: none;
+		}
+	}
+
+	// The image URLs are set from PHP (--ptss-sale-image-*), because webpack would rewrite url() paths.
+	&[data-campaign="bf2026"] .barn2-sale-notice__badge {
+		background-image: var(--ptss-sale-image-30);
+	}
+
+	&[data-campaign="extradays"] .barn2-sale-notice__badge {
+		background-image: var(--ptss-sale-image-25);
+	}
+
+	.barn2-sale-notice__label {
+		display: inline-block;
+		margin-bottom: 0;
+		padding: 4px 10px;
+		border: 1px solid var(--b2sn-label);
+		border-radius: 2px;
+		background: #f0f6fc;
+		color: #2271b1;
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		line-height: 1.4;
+	}
+
+	.barn2-sale-notice__title {
+		font-size: 20px;
+		font-weight: 600;
+	}
+
+	a.barn2-sale-notice__button {
+		padding: 8px 15px;
+		border-radius: 2px;
+	}
+}

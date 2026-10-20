@@ -1,3 +1,9 @@
+= 1.4.14 =
+Release date 20 October 2026
+
+* Dev: Updated the internal libraries
+* Dev: Added the black friday banner
+
 = 1.4.13 =
 Release date 14 September 2026
 

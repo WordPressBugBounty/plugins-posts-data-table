@@ -2,6 +2,7 @@
 namespace Barn2\Plugin\Posts_Table_Search_Sort\Admin;
 
 use Barn2\Plugin\Posts_Table_Search_Sort\Dependencies\Lib\Util;
+use Barn2\Plugin\Posts_Table_Search_Sort\Dependencies\Lib\Admin\Sale_Notice;
 use	Barn2\Plugin\Posts_Table_Search_Sort\Dependencies\Lib\Plugin\Plugin;
 use Barn2\Plugin\Posts_Table_Search_Sort\Dependencies\Lib\Registerable;
 use Barn2\Plugin\Posts_Table_Search_Sort\Dependencies\Lib\Service\Standard_Service;
@@ -33,6 +34,9 @@ class Admin_Controller implements Registerable, Standard_Service {
 		// Extra links on Plugins page
 		add_filter( 'plugin_action_links_' . $this->plugin->get_basename(), [ $this, 'add_settings_link' ] );
 		add_filter( 'plugin_row_meta', [ $this, 'add_pro_version_link' ], 10, 2 );
+
+		// Sale banner: show "OFF" in uppercase in the title and button.
+		add_filter( 'gettext_barn2-lib', fn( $text ) => str_replace( '%% off', '%% OFF', $text ) );
 
 		// Admin scripts
 		add_action( 'admin_enqueue_scripts', [ $this, 'settings_page_scripts' ] );
@@ -66,12 +70,34 @@ class Admin_Controller implements Registerable, Standard_Service {
 
 	public function add_services() {
 		$this->add_service( 'settings_page', new Settings_Page( $this->plugin ) );
+		$this->add_service(
+			'sale_notice',
+			new Sale_Notice(
+				[
+					'plugin_slug' => 'posts-data-table',
+					'plugin_file' => $this->plugin->get_file(),
+					'product_url' => 'https://barn2.com/wordpress-plugins/posts-table-pro/',
+					'pro_name'    => 'Posts Table Pro',
+					'screens'     => [ 'settings_page_' . Settings_Page::MENU_SLUG ],
+				]
+			)
+		);
 	}
 
 	public function settings_page_scripts( $hook ) {
 		if ( 'settings_page_posts_table_search_sort' === $hook ) {
 			$suffix = Util::get_script_suffix();
-			wp_enqueue_style( 'ptss-admin', plugins_url( "assets/css/admin/posts-data-table-admin.css", $this->plugin->get_file() ), [], $this->plugin->get_version() );
+			wp_enqueue_style( 'ptss-admin', plugins_url( "assets/css/admin/posts-data-table-admin.css", $this->plugin->get_file() ), [], filemtime( $this->plugin->get_dir_path() . 'assets/css/admin/posts-data-table-admin.css' ) ?: $this->plugin->get_version() );
+
+			// Artwork for the sale banner. Set here rather than in the stylesheet, so the build doesn't rewrite the paths.
+			wp_add_inline_style(
+				'ptss-admin',
+				sprintf(
+					'#barn2-sale-notice-posts-data-table{--ptss-sale-image-30:url("%1$s");--ptss-sale-image-25:url("%2$s");}',
+					esc_url( $this->plugin->get_dir_url() . 'assets/images/bf2026-30-off.png' ),
+					esc_url( $this->plugin->get_dir_url() . 'assets/images/bf2026-25-off.png' )
+				)
+			);
 		}
 	}
 
