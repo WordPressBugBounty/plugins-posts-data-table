@@ -1,3 +1,9 @@
+= 1.4.15 =
+Release date 2 November 2026
+
+* Dev: Tested up to the latest WordPress version.
+* Fix: Sanitize date format input and escape date output in the posts table.
+
 = 1.4.14 =
 Release date 20 October 2026
 

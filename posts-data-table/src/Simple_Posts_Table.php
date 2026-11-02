@@ -169,6 +169,9 @@ class Simple_Posts_Table {
 		$args['content_length']  = filter_var( $args['content_length'], FILTER_VALIDATE_INT );
 		$args['scroll_offset']   = filter_var( $args['scroll_offset'], FILTER_VALIDATE_INT );
 
+		// Strip characters that could form HTML from the date format. The date is also escaped on output.
+		$args['date_format'] = str_replace( [ '<', '>', '"', "'", '`' ], '', (string) $args['date_format'] );
+
 		if ( empty( $args['date_format'] ) ) {
 			$args['date_format'] = self::$default_args['date_format'];
 		}
@@ -335,7 +338,7 @@ class Simple_Posts_Table {
 					'{title}'      => $title,
 					'{categories}' => get_the_category_list( ', ', '', $_post->ID ),
 					'{tags}'       => get_the_tag_list( '', ', ', '', $_post->ID ),
-					'{date}'       => get_the_date( $args['date_format'], $_post ),
+					'{date}'       => esc_html( get_the_date( $args['date_format'], $_post ) ),
 					'{author}'     => $author,
 					'{content}'    => $this->get_post_content( $args['content_length'] ),
 					'{timestamp}'  => $_post->post_date

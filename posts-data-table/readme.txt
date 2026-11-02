@@ -3,9 +3,9 @@ Contributors: barn2media
 Donate link: https://barn2.com
 Tags: wordpress table plugin, data-table plugin, table plugin, table, wordpress table
 Requires at least: 6.1
-Tested up to: 7.1.3
+Tested up to: 7.1.4
 Requires PHP: 7.4
-Stable tag: 1.4.14
+Stable tag: 1.4.15
 License: GPL-3.0
 License URI: https://www.gnu.org/licenses/gpl.html
 
@@ -168,10 +168,10 @@ Please report any security bugs through the [Patchstack Vulnerability Disclosure
 
 == Changelog ==
 
-= 1.4.14 =
-Release date 20 October 2026
+= 1.4.15 =
+Release date 2 November 2026
 
-* Dev: Updated the internal libraries
-* Dev: Added the black friday banner
+* Dev: Tested up to the latest WordPress version.
+* Fix: Sanitize date format input and escape date output in the posts table.
 
 See changelog.txt for more details.
