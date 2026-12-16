@@ -10,6 +10,10 @@
             options = ( typeof configOptions !== 'undefined' ) ? configOptions : {};
 
         tables.each( function() {
+            if ( this.getAttribute( 'barn2-table-origin' ) !== 'pdt' ) {
+                return;
+            }
+
             let $table = $( this ),
                 config = {
                     responsive: true,

@@ -39,9 +39,12 @@ class Frontend_Scripts implements Registerable, Standard_Service {
 
 	public function register_scripts() {
 		$suffix = Util::get_script_suffix();
+		$dependencies_file = $this->plugin->get_dir_path() . 'assets/js/wp-dependencies.json';
+		$dependencies      = is_readable( $dependencies_file ) ? json_decode( file_get_contents( $dependencies_file ), true ) : [];
+		$script_version    = $dependencies['posts-data-table-main.js']['version'] ?? $this->plugin->get_version();
 
 		wp_register_script( 'jquery-datatables-pss', plugins_url( "assets/js/datatables/datatables{$suffix}.js", $this->plugin->get_file() ), [ 'jquery' ], self::DATATABLES_VERSION, true );
-		wp_register_script( 'posts-data-table', plugins_url( "assets/js/posts-data-table-main.js", $this->plugin->get_file() ), [ 'jquery', 'jquery-datatables-pss' ], $this->plugin->get_version(), true );
+		wp_register_script( 'posts-data-table', plugins_url( "assets/js/posts-data-table-main.js", $this->plugin->get_file() ), [ 'jquery', 'jquery-datatables-pss' ], $script_version, true );
 
 		$locale            = get_locale();
 		$supported_locales = $this->get_supported_locales();

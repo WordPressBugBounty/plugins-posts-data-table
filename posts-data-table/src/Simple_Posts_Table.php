@@ -374,7 +374,7 @@ class Simple_Posts_Table {
 		}
 
 		$table_attributes = sprintf(
-			'id="posts-table-%1$u" class="%2$s" data-page-length="%3$u" data-paging="%4$s" data-order=\'%5$s\' data-click-filter="%6$s" data-scroll-offset="%7$s" cellspacing="0" width="100%%"',
+			'id="posts-table-%1$u" class="%2$s" barn2-table-origin="pdt" data-page-length="%3$u" data-paging="%4$s" data-order=\'%5$s\' data-click-filter="%6$s" data-scroll-offset="%7$s" cellspacing="0" width="100%%"',
 			self::$table_count,
 			esc_attr( $table_class ),
 			esc_attr( $args['rows_per_page'] ),
