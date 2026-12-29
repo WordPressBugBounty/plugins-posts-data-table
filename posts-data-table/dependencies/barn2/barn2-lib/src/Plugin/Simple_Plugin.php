@@ -48,10 +48,11 @@ class Simple_Plugin implements Plugin, Registerable, Service_Provider
      */
     public function __construct(array $data)
     {
-        $this->data = \array_merge(['id' => 0, 'license_group' => '', 'name' => '', 'version' => '', 'file' => null, 'is_woocommerce' => \false, 'is_edd' => \false, 'documentation_path' => '', 'settings_path' => '', 'wc_features' => []], $data);
+        $this->data = \array_merge(['id' => 0, 'license_group' => '', 'name' => '', 'version' => '', 'file' => null, 'is_woocommerce' => \false, 'is_edd' => \false, 'documentation_path' => '', 'settings_path' => '', 'wc_features' => [], 'sales_channel' => self::CHANNEL_BARN2], $data);
         $this->data['id'] = (int) $this->data['id'];
         $this->data['documentation_path'] = \ltrim($this->data['documentation_path'], '/');
         $this->data['settings_path'] = \ltrim($this->data['settings_path'], '/');
+        $this->data['sales_channel'] = self::CHANNEL_WOO === $this->data['sales_channel'] ? self::CHANNEL_WOO : self::CHANNEL_BARN2;
         // Check for 'item_id' in case 'id' not set.
         if (!$this->get_id() && !empty($this->data['item_id'])) {
             $this->data['id'] = (int) $this->data['item_id'];
@@ -281,6 +282,27 @@ class Simple_Plugin implements Plugin, Registerable, Service_Provider
         return (bool) $this->data['is_edd'];
     }
     /**
+     * Get the sales channel this build of the plugin is for.
+     *
+     * The plugin sets it in the data passed to the constructor. It can't be changed by a filter, an option or a
+     * wp-config constant, and any unknown value is treated as the Barn2 channel.
+     *
+     * @return string One of the Plugin::CHANNEL_* constants.
+     */
+    public final function get_sales_channel()
+    {
+        return $this->data['sales_channel'];
+    }
+    /**
+     * Does this build use Barn2 licensing, updates and notices?
+     *
+     * @return boolean true if Barn2 handles licensing for this build.
+     */
+    public final function uses_barn2_licensing()
+    {
+        return self::CHANNEL_BARN2 === $this->get_sales_channel();
+    }
+    /**
      * Get the documentation URL for this plugin.
      *
      * @return string (URL)
@@ -294,10 +316,15 @@ class Simple_Plugin implements Plugin, Registerable, Service_Provider
     /**
      * Get the support URL for this plugin.
      *
+     * WooCommerce.com handles support for a Woo Marketplace build.
+     *
      * @return string (URL)
      */
     public function get_support_url()
     {
+        if (!$this->uses_barn2_licensing()) {
+            return Util::WOO_SUPPORT_URL;
+        }
         return Util::barn2_url('support-center/');
     }
     /**

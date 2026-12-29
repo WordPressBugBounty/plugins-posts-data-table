@@ -12,7 +12,7 @@ use Barn2\Plugin\Posts_Table_Search_Sort\Dependencies\Lib\Util;
  * @author    Barn2 Plugins <support@barn2.com>
  * @license   GPL-3.0
  * @copyright Barn2 Media Ltd
- * @version   1.0.1
+ * @version   1.0.2
  * @internal
  */
 abstract class Abstract_Plugin_Promo implements Standard_Service
@@ -62,13 +62,18 @@ abstract class Abstract_Plugin_Promo implements Standard_Service
         if (null !== $this->promo_content) {
             return $this->promo_content;
         }
+        // A build that doesn't use Barn2 licensing never asks barn2.com for promo content.
+        if (!$this->plugin->uses_barn2_licensing()) {
+            $this->promo_content = '';
+            return $this->promo_content;
+        }
         $plugin_id = $this->plugin->get_id();
         $review_content = \get_transient('barn2_plugin_review_banner_' . $plugin_id);
         $promo_response_data = \get_transient('barn2_plugin_promo_' . $plugin_id);
         if (\false === $review_content) {
             $review_content_url = Util::barn2_api_url('/wp-json/promos/v1/get/' . $plugin_id . '?_=' . \gmdate('mdY'));
             $review_content_url = \add_query_arg(['source' => \rawurlencode(\get_bloginfo('url')), 'template' => 'review_request'], $review_content_url);
-            $review_response = \wp_remote_get($review_content_url, ['sslverify' => \defined('WP_DEBUG') && \WP_DEBUG ? \false : \true]);
+            $review_response = \wp_remote_get($review_content_url);
             if (200 !== \wp_remote_retrieve_response_code($review_response)) {
                 $review_content = '';
             } else {
@@ -83,7 +88,7 @@ abstract class Abstract_Plugin_Promo implements Standard_Service
             if ($plugins_installed) {
                 $promo_content_url = \add_query_arg('plugins_installed', \implode(',', $plugins_installed), $promo_content_url);
             }
-            $promo_response = \wp_remote_get($promo_content_url, ['sslverify' => \defined('WP_DEBUG') && \WP_DEBUG ? \false : \true]);
+            $promo_response = \wp_remote_get($promo_content_url);
             if (200 === \wp_remote_retrieve_response_code($promo_response)) {
                 $promo_response_data = \json_decode(\wp_remote_retrieve_body($promo_response), \true);
                 \set_transient('barn2_plugin_promo_' . $plugin_id, $promo_response_data, 7 * \DAY_IN_SECONDS);
@@ -91,17 +96,25 @@ abstract class Abstract_Plugin_Promo implements Standard_Service
         }
         $promo_content = '';
         $count = 0;
-        if (\is_array($promo_response_data) && isset($promo_response_data['promos'])) {
-            foreach ($promo_response_data['promos'] as $promo) {
-                if (!\in_array(\absint($promo['product_id']), $plugins_installed, \true)) {
-                    $promo_content .= $promo['html'];
-                    $count++;
+        $template = $promo_response_data['template'] ?? '';
+        $promos = $promo_response_data['promos'] ?? [];
+        if (\is_string($template) && '' !== $template && \is_array($promos)) {
+            foreach ($promos as $promo) {
+                $product_id = \absint($promo['product_id'] ?? 0);
+                $html = $promo['html'] ?? '';
+                // Skip invalid promos and those for plugins already installed.
+                if (!$product_id || !\is_string($html) || '' === $html || \in_array($product_id, $plugins_installed, \true)) {
+                    continue;
                 }
-                if ($count >= 2) {
+                $promo_content .= $html;
+                if (++$count >= 2) {
                     break;
                 }
             }
-            $promo_content = \sprintf($promo_response_data['template'], $promo_content);
+            // Only wrap in the template if there's at least one promo to show, otherwise we'd output an empty banner.
+            if ($count > 0) {
+                $promo_content = \sprintf($template, $promo_content);
+            }
         }
         $this->promo_content = $review_content . $promo_content;
         return $this->promo_content;

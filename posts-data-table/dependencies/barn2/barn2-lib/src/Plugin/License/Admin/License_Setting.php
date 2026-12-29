@@ -19,4 +19,6 @@ interface License_Setting
     public function save_license_key($license_key);
     public function save_posted_license_key();
     public function get_license_nonce_field();
+    public function get_activation_error();
+    public function get_masked_license_key();
 }

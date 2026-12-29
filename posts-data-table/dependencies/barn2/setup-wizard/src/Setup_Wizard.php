@@ -210,6 +210,9 @@ class Setup_Wizard implements Bootable, JsonSerializable
      */
     public function add(Step $step)
     {
+        if (!$this->accepts_step($step)) {
+            return $this;
+        }
         $step->with_plugin($this->plugin);
         $this->steps[] = $step;
         return $this;
@@ -223,13 +226,28 @@ class Setup_Wizard implements Bootable, JsonSerializable
     public function add_steps(array $steps)
     {
         foreach ($steps as $step) {
-            if (!$step instanceof Step) {
+            if (!$step instanceof Step || !$this->accepts_step($step)) {
                 continue;
             }
             $step->with_plugin($this->plugin);
             $this->steps[] = $step;
         }
         return $this;
+    }
+    /**
+     * Can this step be part of the wizard?
+     *
+     * A build without Barn2 licensing has no license step and no upsell step.
+     *
+     * @param Step $step
+     * @return bool
+     */
+    private function accepts_step(Step $step)
+    {
+        if (Util::uses_barn2_licensing($this->plugin)) {
+            return \true;
+        }
+        return !$step instanceof Steps\Welcome && !$step instanceof Steps\Cross_Selling;
     }
     /**
      * URL and path to the custom script that is loaded together with the react app.

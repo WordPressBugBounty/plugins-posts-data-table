@@ -133,6 +133,10 @@ class Api implements JsonSerializable
     public function register_routes()
     {
         \register_rest_route($this->get_api_namespace(), 'steps', [['methods' => 'GET', 'callback' => [$this, 'get_steps'], 'permission_callback' => [$this, 'can_view_steps']], ['methods' => 'POST', 'callback' => [$this, 'save_fields'], 'permission_callback' => [$this, 'check_permissions']]]);
+        // A build without Barn2 licensing has no license to read or change.
+        if (!Util::uses_barn2_licensing($this->get_plugin())) {
+            return;
+        }
         \register_rest_route($this->get_api_namespace(), 'license', [['methods' => 'GET', 'callback' => [$this, 'get_license'], 'permission_callback' => [$this, 'check_permissions']], ['methods' => 'POST', 'callback' => [$this, 'handle_license'], 'permission_callback' => [$this, 'check_permissions']]]);
     }
     /**
@@ -168,7 +172,8 @@ class Api implements JsonSerializable
                 $config[] = ['key' => $step->get_id(), 'label' => $step->get_name(), 'description' => $step->get_description(), 'heading' => $step->get_title(), 'tooltip' => $step->get_tooltip(), 'fields' => $step->get_fields(), 'hidden' => $step->is_hidden()];
             }
         }
-        $utm_prefix = Util::get_remote_utm_id($this->get_plugin());
+        // The UTM prefix comes from barn2.com and is only used in links to Barn2 products.
+        $utm_prefix = Util::uses_barn2_licensing($this->get_plugin()) ? Util::get_remote_utm_id($this->get_plugin()) : '';
         return self::send_success_response(['steps' => $config, 'utm_prefix' => $utm_prefix]);
     }
     /**
@@ -205,7 +210,7 @@ class Api implements JsonSerializable
      */
     private function get_license_details()
     {
-        if (!\method_exists($this->get_plugin(), 'get_license')) {
+        if (!\method_exists($this->get_plugin(), 'get_license') || !Util::uses_barn2_licensing($this->get_plugin())) {
             return ['status' => '', 'exists' => \false, 'key' => '', 'status_help_text' => '', 'error_message' => '', 'free_plugin' => \true];
         }
         $license_handler = $this->get_plugin()->get_license();
@@ -221,6 +226,9 @@ class Api implements JsonSerializable
     {
         $license_key = $request->get_param('license');
         $action = $request->get_param('action');
+        if (!Util::uses_barn2_licensing($this->get_plugin())) {
+            return self::send_success_response($this->get_license_details());
+        }
         $license_handler = $this->get_plugin()->get_license();
         if ($license_handler->is_license_overridden() && $action !== 'deactivate') {
             return self::send_success_response($this->get_license_details());

@@ -231,6 +231,19 @@ class Simple_Posts_Table {
 			return $output;
 		}
 
+		$all_posts = array_filter(
+			$all_posts,
+			function ( $_post ) {
+				$status = get_post_status_object( $_post->post_status );
+
+				return $status && ( $status->public || current_user_can( 'read_post', $_post->ID ) );
+			}
+		);
+
+		if ( ! $all_posts ) {
+			return $output;
+		}
+
 		$hidden_columns = [];
 
 		// Set hidden columns and sort indexes
@@ -340,7 +353,7 @@ class Simple_Posts_Table {
 					'{tags}'       => get_the_tag_list( '', ', ', '', $_post->ID ),
 					'{date}'       => esc_html( get_the_date( $args['date_format'], $_post ) ),
 					'{author}'     => $author,
-					'{content}'    => $this->get_post_content( $args['content_length'] ),
+					'{content}'    => $this->get_post_content( $args['content_length'], $_post ),
 					'{timestamp}'  => $_post->post_date
 				]
 			);
@@ -418,8 +431,13 @@ class Simple_Posts_Table {
 	 * @param int $num_words The number of words to trim the content to
 	 * @return string The (truncated) post content
 	 */
-	private function get_post_content( $num_words = 15 ) {
-		$text = get_the_content( '' );
+	private function get_post_content( $num_words = 15, $post = null ) {
+		// Show a notice rather than the password form, which doesn't work well inside a table.
+		if ( post_password_required( $post ) ) {
+			return '<p>' . esc_html__( 'This content is password-protected.', 'posts-data-table' ) . '</p>';
+		}
+
+		$text = get_the_content( '', false, $post );
 		$text = strip_shortcodes( $text );
 		$text = apply_filters( 'the_content', $text );
 

@@ -22,6 +22,7 @@ class Util
     const BARN2_URL = 'https://barn2.com';
     const EDD_STORE_URL = 'https://barn2.com';
     const KNOWLEDGE_BASE_URL = 'https://barn2.com';
+    const WOO_SUPPORT_URL = 'https://woocommerce.com/my-account/contact-support/';
     /**
      * Formats a HTML link to a path on the Barn2 site.
      *

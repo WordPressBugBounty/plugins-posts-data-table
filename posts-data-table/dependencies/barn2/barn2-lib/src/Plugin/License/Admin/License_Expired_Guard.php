@@ -24,15 +24,25 @@ use WP_REST_Request;
  *   - rest_routes  array[]  [ 'namespace' => $ns (required), 'route' => $sub (optional), 'methods' => $arr (optional) ].
  *                           Blocks writes to $ns (and $sub when set), matched on whole path segments.
  *                           Default methods = POST/PUT/PATCH/DELETE.
- *   - message      string   403 message for ajax + REST. Default = generic 'barn2' string.
+ *   - message      string   Message for blocked ajax, REST and WooCommerce saves. Empty = the default:
+ *                           "Your license has expired. Please renew your license key to make changes."
  *
  * Per-plugin filter: `barn2_license_guard_config_{plugin_id}`.
+ *
+ * Each registration is recorded by plugin ID, so {@see License_Expired_Lock}
+ * can skip a plugin that wires its own guard.
  *
  * @package Barn2\barn2-lib
  * @internal
  */
 class License_Expired_Guard implements Registerable, Core_Service
 {
+    /**
+     * Plugins that have registered a guard in this request.
+     *
+     * @var bool[] Keyed by plugin ID.
+     */
+    private static $registered = [];
     private $plugin;
     private $options;
     private $post_meta;
@@ -58,12 +68,26 @@ class License_Expired_Guard implements Registerable, Core_Service
         $this->message = isset($config['message']) ? (string) $config['message'] : '';
     }
     /**
+     * Whether a guard has been registered for a plugin in this request.
+     *
+     * @param int $plugin_id The plugin ID.
+     * @return bool
+     */
+    public static function is_registered_for($plugin_id)
+    {
+        return isset(self::$registered[(int) $plugin_id]);
+    }
+    /**
      * Register the write-lock hooks when the license is expired.
+     *
+     * The plugin is recorded first, whatever the license status, so the lock
+     * knows this plugin has its own guard.
      *
      * @return void
      */
     public function register()
     {
+        self::$registered[(int) $this->plugin->get_id()] = \true;
         if (!$this->is_expired()) {
             return;
         }
@@ -116,6 +140,21 @@ class License_Expired_Guard implements Registerable, Core_Service
         return $license && $license->is_active();
     }
     /**
+     * The message shown when a write is blocked.
+     *
+     * The default is translated here rather than in the constructor, so it
+     * only loads when a write is actually blocked.
+     *
+     * @return string
+     */
+    private function get_message()
+    {
+        if ('' !== $this->message) {
+            return $this->message;
+        }
+        return __('Your license has expired. Please renew your license key to make changes.', 'barn2');
+    }
+    /**
      * Block an option update by returning the existing stored value.
      *
      * @param mixed $value     The new value being saved (discarded).
@@ -163,7 +202,7 @@ class License_Expired_Guard implements Registerable, Core_Service
         if ($this->is_reactivated()) {
             return;
         }
-        \wp_send_json_error(['message' => $this->message], 403);
+        \wp_send_json_error(['message' => $this->get_message()], 403);
     }
     /**
      * Strip a WooCommerce settings section's fields on save so nothing persists.
@@ -194,7 +233,7 @@ class License_Expired_Guard implements Registerable, Core_Service
                 continue;
             }
             if (!empty($spec['notice']) && \class_exists(WC_Admin_Settings::class)) {
-                WC_Admin_Settings::add_error($this->message);
+                WC_Admin_Settings::add_error($this->get_message());
             }
             return [];
         }
@@ -236,7 +275,7 @@ class License_Expired_Guard implements Registerable, Core_Service
             if (!\in_array($method, $methods, \true)) {
                 continue;
             }
-            return new WP_Error('barn2_license_expired', $this->message, ['status' => 403]);
+            return new WP_Error('barn2_license_expired', $this->get_message(), ['status' => 403]);
         }
         return $result;
     }
@@ -250,6 +289,6 @@ class License_Expired_Guard implements Registerable, Core_Service
      */
     private function path_matches($path, $prefix)
     {
-        return $path === $prefix || 0 === \strpos($path, $prefix . '/');
+        return 0 === \strcasecmp($path, $prefix) || 0 === \stripos($path, $prefix . '/');
     }
 }

@@ -182,6 +182,19 @@ class Util
         return $is_access_pass;
     }
     /**
+     * Does this build of the plugin use Barn2 licensing?
+     *
+     * A Woo Marketplace build doesn't. The wizard then has no license step, no upsell step and makes no request to
+     * barn2.com. A plugin on a barn2-lib without sales channels always counts as a Barn2 build.
+     *
+     * @param object $plugin instance of the plugin.
+     * @return bool
+     */
+    public static function uses_barn2_licensing($plugin)
+    {
+        return !\is_object($plugin) || !\method_exists($plugin, 'uses_barn2_licensing') || $plugin->uses_barn2_licensing();
+    }
+    /**
      * Retrieve UTM id via the barn2.com api.
      *
      * @param object $plugin instance of the plugin.

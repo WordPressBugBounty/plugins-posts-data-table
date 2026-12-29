@@ -94,6 +94,10 @@ class Help_Scout_Beacon implements Standard_Service, Registerable
     }
     public function register()
     {
+        // A build that doesn't use Barn2 licensing shows nothing from barn2.com.
+        if (!$this->plugin->uses_barn2_licensing()) {
+            return;
+        }
         if (empty($this->plugin_slug) || empty($this->screen_hooks)) {
             return;
         }

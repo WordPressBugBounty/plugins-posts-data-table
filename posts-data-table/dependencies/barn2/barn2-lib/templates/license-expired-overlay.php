@@ -11,12 +11,14 @@ namespace Barn2\Plugin\Posts_Table_Search_Sort\Dependencies;
  * @var \Barn2\Lib\Plugin\Licensed_Plugin $plugin          The licensed plugin.
  * @var \Barn2\Lib\Plugin\License\License $license         The plugin license.
  * @var string                            $setting_name    The license setting name (form field base).
+ * @var string                            $license_error   The error if the license check just failed, or ''. May contain links.
  * @var string                            $target_selector CSS selector to mount inside, or '' for fullscreen.
  *
  * @package Barn2\barn2-lib
  */
 \defined('ABSPATH') || exit;
-$current_key = $license->get_license_key();
+$masked_key = $plugin->get_license_setting()->get_masked_license_key();
+// The full key is never sent to the browser.
 $renewal_url = $license->get_renewal_url();
 $override_code = \filter_input(\INPUT_GET, 'license_override', \FILTER_SANITIZE_SPECIAL_CHARS);
 $what_url = 'https://barn2.com/kb/license-key-expiry/';
@@ -73,6 +75,17 @@ esc_html_e('What this means', 'barn2');
 esc_html_e('Already renewed your license? Please update it below.', 'barn2');
 ?>
 		</p>
+		<?php 
+if ($license_error) {
+    ?>
+			<p id="barn2-license-overlay__error" class="barn2-license-overlay__error" role="alert">
+				<?php 
+    echo \wp_kses_post($license_error);
+    ?>
+			</p>
+		<?php 
+}
+?>
 		<form method="post" class="barn2-license-overlay__form" action="">
 			<div class="barn2-license-overlay__inputGroup">
 				<label for="barn2-license-overlay__key" class="screen-reader-text">
@@ -89,13 +102,21 @@ esc_html_e('License key', 'barn2');
 echo \esc_attr($setting_name);
 ?>[license]"
 					value="<?php 
-echo \esc_attr($current_key);
+echo \esc_attr($masked_key);
 ?>"
 					placeholder="<?php 
 esc_attr_e('Enter your license key', 'barn2');
 ?>"
+					<?php 
+if ($license_error) {
+    ?>
+					aria-describedby="barn2-license-overlay__error"
+					<?php 
+}
+?>
 					autocomplete="off"
-					spellcheck="false" />
+					spellcheck="false"
+					required />
 
 				<?php 
 if ($override_code) {

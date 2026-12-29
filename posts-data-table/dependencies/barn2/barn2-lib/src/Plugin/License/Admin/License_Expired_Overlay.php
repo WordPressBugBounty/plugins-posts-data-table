@@ -16,6 +16,9 @@ use Barn2\Plugin\Posts_Table_Search_Sort\Dependencies\Lib\Service\Core_Service;
  * The existing top-of-page expired-license notice (from {@see License_Notices})
  * is suppressed on screens where the overlay renders.
  *
+ * Each registration is recorded by plugin ID, so {@see License_Expired_Lock}
+ * can skip a plugin that wires its own overlay.
+ *
  * @package   Barn2\barn2-lib
  * @author    Barn2 Plugins <support@barn2.com>
  * @license   GPL-3.0
@@ -25,6 +28,12 @@ use Barn2\Plugin\Posts_Table_Search_Sort\Dependencies\Lib\Service\Core_Service;
  */
 class License_Expired_Overlay implements Registerable, Core_Service
 {
+    /**
+     * Plugins that have registered an overlay in this request.
+     *
+     * @var bool[] Keyed by plugin ID.
+     */
+    private static $registered = [];
     /**
      * The licensed plugin instance.
      *
@@ -61,12 +70,26 @@ class License_Expired_Overlay implements Registerable, Core_Service
         $this->screens = $screens;
     }
     /**
+     * Whether an overlay has been registered for a plugin in this request.
+     *
+     * @param int $plugin_id The plugin ID.
+     * @return bool
+     */
+    public static function is_registered_for($plugin_id)
+    {
+        return isset(self::$registered[(int) $plugin_id]);
+    }
+    /**
      * Register the overlay hooks.
+     *
+     * The plugin is recorded first, even on ajax and cron requests, so the
+     * lock knows this plugin has its own overlay.
      *
      * @return void
      */
     public function register()
     {
+        self::$registered[(int) $this->plugin->get_id()] = \true;
         if (\wp_doing_ajax() || \wp_doing_cron()) {
             return;
         }
@@ -189,6 +212,7 @@ class License_Expired_Overlay implements Registerable, Core_Service
         $plugin = $this->plugin;
         $license = $plugin->get_license();
         $setting_name = $plugin->get_license_setting()->get_license_setting_name();
+        $license_error = $plugin->get_license_setting()->get_activation_error();
         $target_selector = $this->matched_target;
         // Host plugin's template wins; fall back to barn2-lib's default.
         $default_template = $plugin->get_dir_path() . 'templates/license-expired-overlay.php';

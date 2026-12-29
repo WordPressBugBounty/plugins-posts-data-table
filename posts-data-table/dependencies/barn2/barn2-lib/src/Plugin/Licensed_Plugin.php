@@ -19,11 +19,13 @@ interface Licensed_Plugin extends Plugin
     /**
      * Get the plugin license object.
      *
-     * @return License
+     * @return License|null Null when the build doesn't use Barn2 licensing. See Plugin::uses_barn2_licensing().
      */
     public function get_license();
     /**
-     * Does this plugin have a valid license?
+     * Can this plugin run its premium features?
+     *
+     * True with a valid Barn2 license, and always true in a build that doesn't use Barn2 licensing.
      *
      * @return boolean true if valid.
      */
@@ -31,7 +33,7 @@ interface Licensed_Plugin extends Plugin
     /**
      * Get the license setting for the plugin.
      *
-     * @return License_Setting
+     * @return License_Setting|null Null when the build doesn't use Barn2 licensing.
      */
     public function get_license_setting();
     /**

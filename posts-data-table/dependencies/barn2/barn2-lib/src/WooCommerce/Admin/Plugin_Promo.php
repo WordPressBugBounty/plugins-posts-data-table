@@ -41,6 +41,10 @@ class Plugin_Promo extends Abstract_Plugin_Promo implements Registerable
     }
     public function register()
     {
+        // A build that doesn't use Barn2 licensing shows nothing from barn2.com.
+        if (!$this->plugin->uses_barn2_licensing()) {
+            return;
+        }
         if (!Settings_Util::is_current_wc_settings_page($this->section, $this->tab)) {
             return;
         }

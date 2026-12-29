@@ -16,6 +16,14 @@ use Barn2\Plugin\Posts_Table_Search_Sort\Dependencies\Lib\Plugin\Admin\Notice_Pr
 interface Plugin
 {
     /**
+     * The plugin is sold on barn2.com, with Barn2 licensing and updates.
+     */
+    const CHANNEL_BARN2 = 'barn2';
+    /**
+     * The plugin is sold on the Woo Marketplace, where Woo handles licensing and updates.
+     */
+    const CHANNEL_WOO = 'woo';
+    /**
      * Get the plugin ID.
      *
      * $return int The plugin ID.
@@ -123,4 +131,19 @@ interface Plugin
      * @return string The license group.
      */
     public function get_license_group();
+    /**
+     * Get the sales channel this build of the plugin is for.
+     *
+     * @return string One of the CHANNEL_* constants.
+     */
+    public function get_sales_channel();
+    /**
+     * Does this build use Barn2 licensing, updates and notices?
+     *
+     * False for a build sold through another channel, such as the Woo Marketplace. Nothing in such a build
+     * should check a Barn2 license or contact barn2.com.
+     *
+     * @return boolean true if Barn2 handles licensing for this build.
+     */
+    public function uses_barn2_licensing();
 }

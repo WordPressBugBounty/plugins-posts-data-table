@@ -2,4 +2,4 @@
 
 namespace Barn2\Plugin\Posts_Table_Search_Sort\Dependencies;
 
-return array('dependencies' => array(), 'version' => '69776063b772f803c612');
+return array('dependencies' => array(), 'version' => '2f26ce32ef7a8bf01925');

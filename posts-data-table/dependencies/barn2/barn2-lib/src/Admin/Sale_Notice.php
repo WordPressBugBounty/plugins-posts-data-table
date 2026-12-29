@@ -138,6 +138,10 @@ class Sale_Notice implements Registerable, Standard_Service
         if (!\is_admin()) {
             return;
         }
+        // A build that doesn't use Barn2 licensing shows nothing from barn2.com.
+        if ($this->args['plugin'] instanceof Plugin && !$this->args['plugin']->uses_barn2_licensing()) {
+            return;
+        }
         // The dates are checked when the notice renders, not here, so nothing is translated or computed this early.
         \add_action('admin_notices', [$this, 'render']);
         \add_action('wp_ajax_' . self::AJAX_ACTION, [__CLASS__, 'ajax_dismiss']);

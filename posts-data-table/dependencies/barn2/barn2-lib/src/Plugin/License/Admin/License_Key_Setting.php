@@ -28,6 +28,7 @@ class License_Key_Setting implements Registerable, License_Setting, Core_Service
     public $is_edd;
     private $saving_key = \false;
     private $deferred_message;
+    private $activation_error = '';
     public function __construct(License $license, $is_woocommerce = \false, $is_edd = \false)
     {
         $this->license = $license;
@@ -78,8 +79,20 @@ class License_Key_Setting implements Registerable, License_Setting, Core_Service
             if (isset($license_setting['license'])) {
                 $license = \sanitize_text_field($license_setting['license']);
                 $license = $this->maybe_unmask($license);
+                // An empty field would remove a valid license, and a value that's still masked (an edited mask, or one from
+                // a page opened before the license changed) would be rejected by the server. Neither should stop the plugin.
+                if (\false !== \strpos($license, '•') || !$license && $this->license->is_valid()) {
+                    $this->activation_error = __('Please enter your license key.', 'barn2');
+                    $this->add_settings_message('', $this->activation_error, \false);
+                    return;
+                }
                 $activated = $this->activate_license($license);
-                $this->add_settings_message(__('License key successfully activated.', 'barn2'), __('There was an error activating your license key.', 'barn2'), $activated);
+                $error = __('There was an error activating your license key.', 'barn2');
+                if (!$activated) {
+                    /* translators: support for RTL, 1: the activation error, 2: the reason for the error */
+                    $this->activation_error = \sprintf(__('%1$s %2$s', 'barn2'), $error, $this->license->get_status_help_text());
+                }
+                $this->add_settings_message(__('License key successfully activated.', 'barn2'), $error, $activated);
             }
         } elseif ($this->is_license_action(self::DEACTIVATE_KEY)) {
             $deactivated = $this->license->deactivate();
@@ -125,6 +138,17 @@ class License_Key_Setting implements Registerable, License_Setting, Core_Service
     public function get_license_nonce_field()
     {
         return \wp_nonce_field($this->get_nonce_action(), $this->get_nonce_name(), \false, \false);
+    }
+    /**
+     * Get the error from a license activation that failed earlier in the current request.
+     *
+     * The expired-license overlay shows this, as it covers the message on the settings page.
+     *
+     * @return string The error, which may contain links. Empty string if there wasn't a failed activation.
+     */
+    public function get_activation_error()
+    {
+        return $this->activation_error;
     }
     /**
      * Verify the license nonce on the current request.
@@ -272,6 +296,11 @@ class License_Key_Setting implements Registerable, License_Setting, Core_Service
         // CSRF protection: a posted license key must carry our valid nonce. Legitimate saves render
         // the license field, which always outputs the nonce; a forged save won't have it.
         if (!$this->verify_license_nonce()) {
+            return;
+        }
+        // A masked display value, including one from a form opened before the license changed,
+        // is never a new key. Activating it would replace an expired status with invalid.
+        if (0 === \strpos(\trim((string) $license_setting['license']), '•')) {
             return;
         }
         $this->save_license_key($license_setting['license']);

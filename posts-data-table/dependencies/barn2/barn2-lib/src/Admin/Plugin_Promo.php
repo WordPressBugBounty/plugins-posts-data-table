@@ -20,6 +20,10 @@ class Plugin_Promo extends Abstract_Plugin_Promo implements Registerable
      */
     public function register()
     {
+        // A build that doesn't use Barn2 licensing shows nothing from barn2.com.
+        if (!$this->plugin->uses_barn2_licensing()) {
+            return;
+        }
         \add_action('barn2_before_plugin_settings', [$this, 'render_settings_start'], 10, 1);
         \add_action('barn2_after_plugin_settings', [$this, 'render_settings_end'], 10, 1);
         \add_action('admin_enqueue_scripts', [$this, 'maybe_load_styles']);
